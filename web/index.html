@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>捉鸡麻将概率实验</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">跳至正文</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-mark" id="brand-tile-mark" aria-hidden="true"></span>
+        <h1 id="main-content" tabindex="-1">捉鸡麻将概率实验</h1>
+      </div>
+
+      <div class="rule-switcher" role="group" aria-label="地区规则切换">
+        <button type="button" class="rule-chip is-active" data-preset="guiyang" aria-pressed="true">贵阳</button>
+        <button type="button" class="rule-chip" data-preset="tongren" aria-pressed="false">铜仁</button>
+        <button type="button" class="rule-chip" data-preset="zunyi" aria-pressed="false">遵义</button>
+        <button type="button" class="rule-chip rule-chip-custom" id="open-rules-btn" aria-pressed="false">自定义…</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-container">
+    <!-- Concise 1-line course context + collapsible visual rule explainer -->
+    <section class="intro-bar" aria-label="课程与规则说明">
+      <div class="intro-bar-row">
+        <p class="intro-line">
+          <strong>《概率论与数理统计》课程智能体作业</strong>
+          <span>以贵州捉鸡麻将为例，进行精确概率计算与物理洗牌模拟。</span>
+        </p>
+        <button type="button" class="secondary-btn compact-btn intro-guide-btn" id="btn-toggle-guide" aria-expanded="false" aria-controls="rule-guide-panel">
+          规则图解
+        </button>
+      </div>
+
+      <div class="rule-guide-panel" id="rule-guide-panel" hidden>
+        <div class="guide-grid">
+          <div class="guide-card">
+            <div class="guide-tiles" id="guide-tiles-1" aria-hidden="true"></div>
+            <h2>鸡牌与金鸡</h2>
+            <p>
+              牌库共 108 张（万、条、筒 1–9）。胡牌后翻 1 张牌，相邻点数成翻牌鸡；<strong>一条（幺鸡）</strong>及铜仁/遵义的<strong>八筒（乌骨鸡）</strong>为固定鸡，被翻中即升<strong>金鸡</strong>加倍（贵阳 ×2，铜仁 ×4）。
+            </p>
+          </div>
+
+          <div class="guide-card">
+            <div class="guide-tiles" id="guide-tiles-2" aria-hidden="true"></div>
+            <h2>冲锋与包鸡</h2>
+            <p>
+              先打固定鸡称<strong>冲锋</strong>，平安听牌时每家加倍收分；但被碰走成<strong>横 1 竖 2 责任鸡</strong>倒赔，自己未听牌则向已听牌对手<strong>包鸡</strong>倒赔；留手未听仅作废，不倒赔。
+            </p>
+          </div>
+
+          <div class="guide-card">
+            <h2>课程对应</h2>
+            <ul class="guide-list">
+              <li><strong>第 2–3 章</strong>：超几何抽样、互不相容与独立、条件概率、二项包鸡模型。</li>
+              <li><strong>第 5 章</strong>：条件期望与临界听牌线、大数定律、中心极限定理。</li>
+              <li><strong>第 6–7 章</strong>：密度直方图、经验分布函数、无偏方差与 95% t 置信区间。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="guide-foot">
+          <span class="quiet-note" style="margin:0;">纯本地 Python 实时运算，无外部大模型接口；模拟模块均明确标注模拟数据来源。</span>
+          <button type="button" class="text-action" id="btn-close-guide">收起</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Four Equal-Weight Module Cards -->
+    <div class="module-nav" role="tablist" aria-label="实验模块">
+      <button type="button" role="tab" class="module-card" id="tab-hand" aria-selected="true" tabindex="0" data-panel="panel-hand">
+        <span class="module-card-title">手牌决策</span>
+        <span class="module-card-sub">录入 14 张算打留</span>
+      </button>
+      <button type="button" role="tab" class="module-card" id="tab-flip" aria-selected="false" tabindex="-1" data-panel="panel-flip">
+        <span class="module-card-title">翻鸡算牌</span>
+        <span class="module-card-sub">查翻鸡与断鸡</span>
+      </button>
+      <button type="button" role="tab" class="module-card" id="tab-sim" aria-selected="false" tabindex="-1" data-panel="panel-sim">
+        <span class="module-card-title">多局模拟</span>
+        <span class="module-card-sub">自定义局数下的冲鸡决策模拟</span>
+      </button>
+      <button type="button" role="tab" class="module-card" id="tab-ask" aria-selected="false" tabindex="-1" data-panel="panel-ask">
+        <span class="module-card-title">综合答疑</span>
+        <span class="module-card-sub">麻将综合决策指导</span>
+      </button>
+    </div>
+
+    <!-- ============================================================
+         PANEL 1: 手牌决策
+         ============================================================ -->
+    <section id="panel-hand" role="tabpanel" aria-labelledby="tab-hand">
+      <div class="workspace-card">
+        <div class="workspace-head">
+          <div>
+            <h2>手牌决策</h2>
+            <p class="rule-context-line" id="rush-rule-context">贵阳捉鸡：仅下鸡（+1 位循环），冲 2 留 1，金鸡 ×2，含未听包鸡</p>
+          </div>
+          <div class="hero-mode-switch" role="group" aria-label="输入方式">
+            <button type="button" class="mode-btn is-active" id="mode-hand-btn" data-hero-mode="hand" aria-pressed="true">14 张手牌</button>
+            <button type="button" class="mode-btn" id="mode-quick-btn" data-hero-mode="quick" aria-pressed="false">按张数估算</button>
+          </div>
+        </div>
+
+        <!-- Mode A: 14-Tile Hand Entry -->
+        <div id="hand-entry-panel" class="hand-entry-panel">
+          <div class="hand-entry-bar">
+            <div class="hand-example-pills" role="group" aria-label="示例手牌">
+              <button type="button" class="pill-btn is-active" data-hand-preset="good_orphan">孤张好听</button>
+              <button type="button" class="pill-btn" data-hand-preset="bad_scattered">散牌</button>
+              <button type="button" class="pill-btn" data-hand-preset="meld_break">成顺牌型</button>
+              <button type="button" class="pill-btn" data-hand-preset="qingyise_gang">清一色暗杠</button>
+              <button type="button" class="pill-btn" data-hand-preset="dual_chicken">双鸡手牌</button>
+            </div>
+            <div class="hand-action-btns">
+              <button type="button" class="secondary-btn compact-btn" id="btn-deal-hand">随机发牌</button>
+              <button type="button" class="secondary-btn compact-btn" id="btn-toggle-keypad" aria-expanded="false">编辑手牌</button>
+              <button type="button" class="text-action" id="btn-clear-hand">清空</button>
+            </div>
+          </div>
+
+          <div class="hand-rack-wrap">
+            <div class="hand-rack-meta">
+              <span id="hand-count-status">手牌 14 / 14 张（点牌移除）</span>
+              <span class="rack-hint" id="hand-discard-legend">上浮为建议打出</span>
+            </div>
+            <div class="hand-rack" id="hand-rack-tray" aria-label="当前录入的 14 张手牌"></div>
+          </div>
+
+          <div class="hand-keypad" id="hand-keypad" hidden>
+            <p class="keypad-hint">点击牌面加入手牌（满 14 张自动计算，同牌上限 4 张）：</p>
+            <div id="hand-keypad-grid" class="hand-keypad-grid"></div>
+          </div>
+
+          <div class="hand-diag-row">
+            <p class="hand-diag-line" id="hand-diag-strip">正在评估手牌…</p>
+            <div class="hand-chicken-tabs" id="hand-chicken-tabs" hidden></div>
+          </div>
+        </div>
+
+        <!-- Mode B: Quick Copy-Count Estimator -->
+        <form id="rush-form" class="hand-picker" novalidate hidden>
+          <div class="picker-col">
+            <span class="picker-label" id="chicken-pick-lbl">固定鸡</span>
+            <div class="tile-choice-row" role="radiogroup" aria-labelledby="chicken-pick-lbl">
+              <input type="radio" id="ck-t1" name="chicken_code" value="T1" class="visually-hidden" checked>
+              <label for="ck-t1" class="tile-choice-btn">
+                <span class="mini-tile-slot" id="mini-tile-t1" aria-hidden="true"></span>
+                <span class="tile-choice-text">
+                  <strong>幺鸡</strong>
+                  <small>一条</small>
+                </span>
+              </label>
+
+              <input type="radio" id="ck-b8" name="chicken_code" value="B8" class="visually-hidden">
+              <label for="ck-b8" class="tile-choice-btn" id="ck-b8-label">
+                <span class="mini-tile-slot" id="mini-tile-b8" aria-hidden="true"></span>
+                <span class="tile-choice-text">
+                  <strong>乌骨鸡</strong>
+                  <small id="ck-b8-sub">八筒</small>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <div class="picker-col">
+            <span class="picker-label" id="copies-pick-lbl">持有张数</span>
+            <div class="copies-group">
+              <div class="segmented" role="radiogroup" aria-labelledby="copies-pick-lbl">
+                <input type="radio" id="hc-1" name="hand_copies" value="1" class="visually-hidden" checked>
+                <label for="hc-1">1 张</label>
+                <input type="radio" id="hc-2" name="hand_copies" value="2" class="visually-hidden">
+                <label for="hc-2">2 张</label>
+                <input type="radio" id="hc-3" name="hand_copies" value="3" class="visually-hidden">
+                <label for="hc-3">3 张</label>
+                <input type="radio" id="hc-4" name="hand_copies" value="4" class="visually-hidden">
+                <label for="hc-4">4 张</label>
+              </div>
+              <div class="hand-tray" id="hand-visual-strip" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <div class="picker-col">
+            <span class="picker-label" id="call-pick-lbl">听牌把握</span>
+            <div class="call-preset-group" role="group" aria-labelledby="call-pick-lbl">
+              <button type="button" class="call-chip is-active" data-call-pct="100" aria-pressed="true">必听 100%</button>
+              <button type="button" class="call-chip" data-call-pct="75" aria-pressed="false">普通 75%</button>
+              <button type="button" class="call-chip" data-call-pct="45" aria-pressed="false">偏散 45%</button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Verdict + Full-Hand Routes & Top-4 Discards + Proportional Outcome Bar -->
+        <div class="verdict-panel" aria-live="polite">
+          <p class="verdict-headline" id="rush-recommendation">正在计算…</p>
+          <p class="verdict-sub" id="rush-sub-verdict"></p>
+
+          <p class="gang-banner" id="hand-gang-banner" hidden></p>
+
+          <div class="routes-grid" id="hand-routes-grid" aria-label="四类胡牌路线进度" hidden></div>
+
+          <div class="top-discards-wrap" id="hand-top-discards-wrap" hidden>
+            <div tabindex="0" role="region" aria-labelledby="top-discards-caption" class="table-wrapper">
+              <table class="data-table discard-table">
+                <caption id="top-discards-caption" class="table-caption">候选出牌对比（综合向听、进张、大牌路线与固定鸡期望）</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">候选出牌</th>
+                    <th scope="col">打后向听</th>
+                    <th scope="col">有效进张</th>
+                    <th scope="col">听牌把握</th>
+                    <th scope="col">综合说明</th>
+                  </tr>
+                </thead>
+                <tbody id="hand-top-discards-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="outcome-bar-wrap">
+            <div class="outcome-bar" id="outcome-bar" role="img" aria-label="各结局概率占比条">
+              <div class="bar-seg seg-celadon" id="seg-rush-normal"></div>
+              <div class="bar-seg seg-gold" id="seg-rush-gold"></div>
+              <div class="bar-seg seg-neutral is-zero" id="seg-no-call-void"></div>
+              <div class="bar-seg seg-plum is-zero" id="seg-baoji-normal"></div>
+              <div class="bar-seg seg-plum-deep is-zero" id="seg-baoji-gold"></div>
+              <div class="bar-seg seg-vermilion" id="seg-resp-normal"></div>
+              <div class="bar-seg seg-vermilion-deep" id="seg-resp-gold"></div>
+            </div>
+            <div class="outcome-legend" id="outcome-legend"></div>
+          </div>
+
+          <div class="payoff-pair" id="rush-vignette-grid">
+            <div class="payoff-card">
+              <div class="payoff-tiles" id="vig-safe-tiles" aria-hidden="true"></div>
+              <div class="payoff-body">
+                <div class="payoff-head">
+                  <span class="payoff-tag" id="vig-safe-title">冲锋成功</span>
+                  <strong class="payoff-score is-pos" id="vig-safe-score">+3 分</strong>
+                </div>
+                <p class="payoff-sub" id="vig-safe-desc"></p>
+              </div>
+            </div>
+
+            <div class="payoff-card payoff-card-baoji" id="vig-baoji-card" hidden>
+              <div class="payoff-tiles" id="vig-baoji-tiles" aria-hidden="true"></div>
+              <div class="payoff-body">
+                <div class="payoff-head">
+                  <span class="payoff-tag" id="vig-baoji-title">未听包鸡</span>
+                  <strong class="payoff-score is-plum" id="vig-baoji-score">-5 分</strong>
+                </div>
+                <p class="payoff-sub" id="vig-baoji-desc"></p>
+              </div>
+            </div>
+
+            <div class="payoff-card payoff-card-risk">
+              <div class="payoff-tiles" id="vig-peng-tiles" aria-hidden="true"></div>
+              <div class="payoff-body">
+                <div class="payoff-head">
+                  <span class="payoff-tag" id="vig-peng-title">被碰责任鸡</span>
+                  <strong class="payoff-score is-neg" id="vig-peng-score">-5 分</strong>
+                </div>
+                <p class="payoff-sub" id="vig-peng-desc"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Physical-Shuffle Trial Strip -->
+        <div class="trial-strip">
+          <div class="trial-controls">
+            <div class="trial-btns">
+              <button type="button" class="primary-btn" id="btn-trial-1">抽样 1 局</button>
+              <button type="button" class="secondary-btn" id="btn-trial-10">抽样 10 局</button>
+              <button type="button" class="text-action" id="btn-trial-reset" hidden>清零</button>
+            </div>
+            <p class="trial-tally" id="trial-tally">按 108 张牌库不放回随机发牌，观测单局波动（模拟抽样）。</p>
+          </div>
+
+          <div class="trial-result" id="trial-result-box" hidden aria-live="polite">
+            <div class="trial-latest">
+              <div class="trial-tiles" id="trial-latest-tiles" aria-hidden="true"></div>
+              <p class="trial-summary" id="trial-latest-text"></p>
+            </div>
+            <div class="trial-history" id="trial-history-chips" aria-label="最近试打得分记录"></div>
+          </div>
+        </div>
+
+        <div class="hero-folds">
+          <details class="fold-block" id="rush-advanced-fold">
+            <summary>参数微调</summary>
+            <div class="fold-content">
+              <div class="advanced-grid">
+                <div class="control-group">
+                  <label for="rush-visible-triggers">金鸡触发牌已现（<span id="trigger-pair-name">九条</span>）</label>
+                  <div class="range-row">
+                    <input type="range" id="rush-visible-triggers" min="0" max="8" step="1" value="0">
+                    <output id="rush-visible-triggers-out" for="rush-visible-triggers">0 张</output>
+                  </div>
+                </div>
+                <div class="control-group">
+                  <label for="rush-unseen-total">剩余未知总牌数</label>
+                  <div class="range-row">
+                    <input type="range" id="rush-unseen-total" min="42" max="94" step="1" value="94">
+                    <output id="rush-unseen-total-out" for="rush-unseen-total">94 张</output>
+                  </div>
+                </div>
+                <div class="control-group">
+                  <label for="rush-self-call">自己听牌把握</label>
+                  <div class="range-row">
+                    <input type="range" id="rush-self-call" min="0" max="100" step="5" value="100">
+                    <output id="rush-self-call-out" for="rush-self-call">100%</output>
+                  </div>
+                </div>
+                <div class="control-group">
+                  <label for="rush-opp-call">其余三家听牌比例</label>
+                  <div class="range-row">
+                    <input type="range" id="rush-opp-call" min="0" max="100" step="5" value="75">
+                    <output id="rush-opp-call-out" for="rush-opp-call">75%</output>
+                  </div>
+                </div>
+                <div class="control-group">
+                  <label for="rush-opp-peng">对手碰牌意愿</label>
+                  <div class="range-row">
+                    <input type="range" id="rush-opp-peng" min="0" max="100" step="5" value="100">
+                    <output id="rush-opp-peng-out" for="rush-opp-peng">100%</output>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <details class="fold-block" id="rush-deep-fold">
+            <summary>数学推导（第 2、3、5 章）</summary>
+            <div class="fold-content">
+              <div class="deep-section">
+                <h3>推导步骤</h3>
+                <ol id="rush-derivation-list" class="calm-list"></ol>
+                <p class="quiet-note" id="rush-extra-stats"></p>
+              </div>
+
+              <div class="deep-section">
+                <h3>结局收益分布</h3>
+                <div id="rush-scenario-chart" class="chart-frame" role="img" aria-label="各结局边际收益与概率分布图"></div>
+              </div>
+
+              <div class="deep-section">
+                <h3>持有 1–4 张对照</h3>
+                <div tabindex="0" role="region" aria-labelledby="rush-table-cap" class="table-wrapper">
+                  <table class="data-table">
+                    <caption id="rush-table-cap" class="visually-hidden">不同持有张数下的精确碰率与期望对照表</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">手里张数</th>
+                        <th scope="col">外面剩张</th>
+                        <th scope="col">精确被碰概率</th>
+                        <th scope="col">误按独立算</th>
+                        <th scope="col">平均比留手多赚</th>
+                        <th scope="col">单局波动（标准差）</th>
+                      </tr>
+                    </thead>
+                    <tbody id="rush-sensitivity-body"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         PANEL 2: 翻鸡算牌
+         ============================================================ -->
+    <section id="panel-flip" role="tabpanel" aria-labelledby="tab-flip" hidden>
+      <div class="workspace-card">
+        <div class="workspace-head">
+          <div>
+            <h2>翻鸡算牌</h2>
+            <p class="rule-context-line" id="flip-rule-context">点击任意牌面预览翻鸡高亮，或切至记牌模式观察断鸡变化。</p>
+          </div>
+          <fieldset class="inline-fieldset">
+            <legend class="visually-hidden">点击牌面模式</legend>
+            <div class="segmented compact" role="group">
+              <input type="radio" id="mode-preview" name="board_mode" value="preview" class="visually-hidden" checked>
+              <label for="mode-preview">预览翻鸡</label>
+              <input type="radio" id="mode-visible" name="board_mode" value="visible" class="visually-hidden">
+              <label for="mode-visible">标记现牌</label>
+            </div>
+          </fieldset>
+        </div>
+
+        <div class="board-toolbar">
+          <div class="toolbar-left">
+            <button type="button" class="primary-btn" id="flip-draw-btn">模拟翻牌</button>
+            <div class="preset-pills" role="group" aria-label="牌局预设">
+              <button type="button" class="pill-btn is-active" data-flip-preset="empty">开局空桌</button>
+              <button type="button" class="pill-btn" data-flip-preset="dead_yaoji">断金幺鸡</button>
+              <button type="button" class="pill-btn" data-flip-preset="late_hot_gold">残墙阶段</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="flip-draw-stage" class="draw-stage" hidden>
+          <div class="draw-tiles" id="draw-tiles-visual" aria-hidden="true"></div>
+          <div class="draw-copy">
+            <strong id="draw-headline"></strong>
+            <p id="draw-detail"></p>
+          </div>
+        </div>
+
+        <div class="key-numbers">
+          <div class="num-item">
+            <span class="num-label">未知牌数</span>
+            <strong class="num-value" id="f-unseen">108 张</strong>
+          </div>
+          <div class="num-item">
+            <span class="num-label">金鸡概率</span>
+            <strong class="num-value is-gold" id="f-any-gold">3.70%</strong>
+          </div>
+          <div class="num-item">
+            <span class="num-label"><span id="f-gold-detail-label">金幺鸡</span></span>
+            <strong class="num-value" id="f-gold-split">3.70%</strong>
+          </div>
+        </div>
+
+        <div id="tile-board" class="tile-board"></div>
+        <p class="quiet-note" id="f-dead-summary">牌面下方数值为各牌当前成鸡的条件概率。</p>
+
+        <div class="hero-folds">
+          <details class="fold-block" id="flip-deep-fold">
+            <summary>概率分布图（第 2、5 章）</summary>
+            <div class="fold-content">
+              <div id="flip-prob-chart" class="chart-frame" role="img" aria-label="27 种牌条件翻鸡概率分布图"></div>
+              <p class="quiet-note" id="flip-deep-explanation"></p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         PANEL 3: 多局模拟
+         ============================================================ -->
+    <section id="panel-sim" role="tabpanel" aria-labelledby="tab-sim" hidden>
+      <div class="workspace-card">
+        <div class="workspace-head">
+          <div>
+            <h2>多局模拟</h2>
+            <p class="rule-context-line" id="sim-rule-context">108 张物理洗牌模拟，对比不同样本量下的均值收敛与 95% t 置信区间（模拟数据）。</p>
+          </div>
+          <button type="button" class="secondary-btn compact-btn" id="sim-run-btn">更换种子</button>
+        </div>
+
+        <div class="sim-quick-bar">
+          <div class="duration-group" role="group" aria-label="快捷模拟局数">
+            <button type="button" class="duration-btn is-active" data-rounds="30">
+              <strong>30 局</strong>
+              <span>短期</span>
+            </button>
+            <button type="button" class="duration-btn" data-rounds="200">
+              <strong>200 局</strong>
+              <span>中期</span>
+            </button>
+            <button type="button" class="duration-btn" data-rounds="2000">
+              <strong>2000 局</strong>
+              <span>长期</span>
+            </button>
+          </div>
+
+          <form id="sim-rounds-form" class="custom-rounds-form" novalidate>
+            <label for="sim-rounds-input">自定义局数</label>
+            <input
+              type="text"
+              id="sim-rounds-input"
+              class="clean-input rounds-input"
+              inputmode="numeric"
+              value="30"
+              aria-describedby="sim-rounds-hint"
+            >
+            <span class="rounds-unit" id="sim-rounds-hint">局（20–10000）</span>
+            <button type="submit" class="primary-btn compact-btn" id="sim-rounds-apply">运行</button>
+          </form>
+        </div>
+
+        <div class="scoreboard-grid">
+          <div class="score-card">
+            <span class="score-card-label" id="s-name-a">打法 A</span>
+            <strong class="score-card-main" id="s-mean-a">—</strong>
+            <p class="score-card-sub" id="s-sub-a">等待模拟…</p>
+          </div>
+          <div class="score-card">
+            <span class="score-card-label" id="s-name-b">打法 B</span>
+            <strong class="score-card-main" id="s-mean-b">—</strong>
+            <p class="score-card-sub" id="s-sub-b">等待模拟…</p>
+          </div>
+        </div>
+
+        <p class="sim-verdict-line" id="sim-conclusion">正在运行模拟…</p>
+
+        <div class="chart-block">
+          <p class="chart-caption">累计场均净分走势（模拟数据）</p>
+          <div id="sim-lln-chart" class="chart-frame" role="img" aria-label="累计均值收敛曲线"></div>
+        </div>
+
+        <div class="hero-folds">
+          <details class="fold-block" id="sim-more-fold">
+            <summary>模拟设置</summary>
+            <div class="fold-content">
+              <form id="sim-form" class="sim-settings-grid">
+                <div class="control-group">
+                  <label for="sim-strat-a">策略 A</label>
+                  <select id="sim-strat-a" class="clean-select">
+                    <option value="aggressive" selected>有鸡即冲</option>
+                    <option value="selective">双鸡才冲</option>
+                    <option value="conservative">始终留手</option>
+                  </select>
+                </div>
+                <div class="control-group">
+                  <label for="sim-strat-b">策略 B</label>
+                  <select id="sim-strat-b" class="clean-select">
+                    <option value="aggressive">有鸡即冲</option>
+                    <option value="selective" selected>双鸡才冲</option>
+                    <option value="conservative">始终留手</option>
+                  </select>
+                </div>
+                <div class="control-group">
+                  <label for="sim-seed">随机种子</label>
+                  <input type="text" id="sim-seed" inputmode="numeric" value="2026" class="clean-input">
+                </div>
+                <div class="control-group control-end">
+                  <button type="submit" class="primary-btn">重算</button>
+                </div>
+              </form>
+            </div>
+          </details>
+
+          <details class="fold-block" id="sim-deep-fold">
+            <summary>统计检验（第 5、6、7 章）</summary>
+            <div class="fold-content">
+              <div class="deep-section">
+                <div class="deep-head-row">
+                  <h3>单局净分分布</h3>
+                  <div class="segmented compact" role="group" aria-label="分布图切换">
+                    <input type="radio" id="dist-hist" name="dist_view" value="hist" class="visually-hidden" checked>
+                    <label for="dist-hist">密度直方图</label>
+                    <input type="radio" id="dist-ecdf" name="dist_view" value="ecdf" class="visually-hidden">
+                    <label for="dist-ecdf">经验分布 Fₙ(x)</label>
+                  </div>
+                </div>
+                <div id="sim-dist-chart" class="chart-frame" role="img" aria-label="单局净分密度直方图或经验分布函数"></div>
+                <p class="quiet-note" id="sim-variance-note"></p>
+              </div>
+
+              <div class="deep-section">
+                <h3>均值差 95% t 置信区间</h3>
+                <div id="sim-ci-chart" class="chart-frame" role="img" aria-label="均值差 95% t 置信区间图"></div>
+                <p class="quiet-note" id="sim-ci-note"></p>
+              </div>
+
+              <div class="deep-section">
+                <h3>中心极限定理（n = 10 与 n = 50）</h3>
+                <div id="sim-clt-chart" class="chart-frame" role="img" aria-label="中心极限定理对比图"></div>
+              </div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         PANEL 4: 综合答疑
+         ============================================================ -->
+    <section id="panel-ask" role="tabpanel" aria-labelledby="tab-ask" hidden>
+      <div class="workspace-card">
+        <div class="workspace-head">
+          <div>
+            <h2>综合答疑</h2>
+            <p class="rule-context-line">输入麻将牌型或规则问题调用本地概率引擎，提供综合决策指导与边界说明。</p>
+          </div>
+        </div>
+
+        <form id="ask-form" class="ask-form" novalidate>
+          <label for="ask-input" class="visually-hidden">输入概率问题</label>
+          <input
+            type="text"
+            id="ask-input"
+            class="ask-input"
+            placeholder="例如：铜仁和贵阳规则下金幺鸡概率差多少？"
+            autocomplete="off"
+            enterkeyhint="send"
+          >
+          <button type="submit" class="primary-btn" id="ask-send-btn">计算</button>
+        </form>
+
+        <div class="ask-examples" aria-label="示例问题">
+          <span>示例：</span>
+          <button type="button" class="example-link" data-query="铜仁和贵阳规则下，起手1张幺鸡冲锋差多少？">铜仁对比贵阳</button>
+          <button type="button" class="example-link" data-query="未听包鸡怎么影响冲锋决策？">未听包鸡</button>
+          <button type="button" class="example-link" data-query="手里有1张幺鸡和2张乌骨鸡，先打哪张更稳？">双鸡二选一</button>
+          <button type="button" class="example-link" data-query="为什么三家能碰是互不相容但不是独立事件？">互斥与独立</button>
+          <button type="button" class="example-link" data-query="手里有5张幺鸡能打吗？">5 张幺鸡边界</button>
+        </div>
+
+        <div id="ask-result" class="ask-result" hidden aria-live="polite"></div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <p>本地确定性组合计算 + 108 张物理洗牌模拟 · 零外部依赖、免 API 密钥 · 《概率论与数理统计》课程智能体作业</p>
+    </footer>
+  </main>
+
+  <!-- Universal Rules Customizer <dialog> -->
+  <dialog id="rules-dialog" class="rules-dialog" aria-labelledby="rules-dialog-title">
+    <form id="rules-form" class="dialog-inner" novalidate>
+      <div class="dialog-head">
+        <h2 id="rules-dialog-title">自定义规则</h2>
+        <button type="button" class="text-action" id="close-rules-btn">关闭</button>
+      </div>
+
+      <p class="quiet-note">可先载入地区预设，再按当地规则修改翻鸡方式、是否循环或各项分值。</p>
+
+      <fieldset class="preset-fieldset">
+        <legend>地区预设</legend>
+        <div class="segmented" role="radiogroup">
+          <input type="radio" id="preset-guiyang" name="preset_pick" value="guiyang" class="visually-hidden" checked>
+          <label for="preset-guiyang">贵阳捉鸡</label>
+          <input type="radio" id="preset-tongren" name="preset_pick" value="tongren" class="visually-hidden">
+          <label for="preset-tongren">铜仁捉鸡</label>
+          <input type="radio" id="preset-zunyi" name="preset_pick" value="zunyi" class="visually-hidden">
+          <label for="preset-zunyi">遵义摇摆鸡</label>
+        </div>
+      </fieldset>
+
+      <div class="rules-grid">
+        <div class="rule-field">
+          <label for="r-flip-mode">翻牌定鸡方式</label>
+          <select id="r-flip-mode" class="clean-select">
+            <option value="down_only">仅下鸡（+1 位）</option>
+            <option value="up_down">上下鸡（-1 / +1 位）</option>
+            <option value="self_down">本鸡 + 下鸡（0 / +1 位）</option>
+            <option value="self_up_down">本鸡 + 上下鸡（-1 / 0 / +1 位）</option>
+          </select>
+        </div>
+
+        <div class="rule-field">
+          <label for="r-resp-mode">责任鸡算法</label>
+          <select id="r-resp-mode" class="clean-select">
+            <option value="sideways_one">横 1 竖 2（横牌对打出者算冲锋分）</option>
+            <option value="double_penalty">双倍包赔（打出者多赔双倍冲锋分）</option>
+            <option value="none">不计责任鸡（仅失去自身固定鸡）</option>
+          </select>
+        </div>
+
+        <div class="rule-field">
+          <label for="r-fixed-rush">固定鸡冲锋分</label>
+          <input type="text" id="r-fixed-rush" inputmode="numeric" value="2" class="clean-input">
+        </div>
+        <div class="rule-field">
+          <label for="r-fixed-hold">固定鸡留手分</label>
+          <input type="text" id="r-fixed-hold" inputmode="numeric" value="1" class="clean-input">
+        </div>
+        <div class="rule-field">
+          <label for="r-gold-mult">金鸡倍率</label>
+          <input type="text" id="r-gold-mult" inputmode="numeric" value="2" class="clean-input">
+        </div>
+        <div class="rule-field">
+          <label for="r-plain-ck">普通翻牌鸡</label>
+          <input type="text" id="r-plain-ck" inputmode="numeric" value="1" class="clean-input">
+        </div>
+      </div>
+
+      <div class="check-grid">
+        <label class="check-item"><input type="checkbox" id="r-wrap" checked> 1 与 9 首尾循环</label>
+        <label class="check-item"><input type="checkbox" id="r-enable-yaoji" checked> 启用幺鸡（一条）</label>
+        <label class="check-item"><input type="checkbox" id="r-enable-wuguji"> 启用乌骨鸡（八筒）</label>
+        <label class="check-item"><input type="checkbox" id="r-req-call" checked> 听牌后计鸡分</label>
+        <label class="check-item check-item-wide"><input type="checkbox" id="r-uncalled-baoji" checked> 未听包鸡（打出的鸡未听牌向已听牌对手倒赔，留手仅作废）</label>
+      </div>
+
+      <details class="dialog-more">
+        <summary>大番、杠与报听分值</summary>
+        <div class="rules-grid compact-grid">
+          <div class="rule-field"><label for="r-gang">杠分</label><input type="text" id="r-gang" inputmode="numeric" value="2" class="clean-input"></div>
+          <div class="rule-field"><label for="r-pinghu">平胡</label><input type="text" id="r-pinghu" inputmode="numeric" value="1" class="clean-input"></div>
+          <div class="rule-field"><label for="r-daduizi">大对子</label><input type="text" id="r-daduizi" inputmode="numeric" value="5" class="clean-input"></div>
+          <div class="rule-field"><label for="r-qingyise">清一色</label><input type="text" id="r-qingyise" inputmode="numeric" value="10" class="clean-input"></div>
+          <div class="rule-field"><label for="r-qidui">小七对</label><input type="text" id="r-qidui" inputmode="numeric" value="7" class="clean-input"></div>
+          <div class="rule-field"><label for="r-longqidui">地龙 / 龙七对</label><input type="text" id="r-longqidui" inputmode="numeric" value="10" class="clean-input"></div>
+          <div class="rule-field"><label for="r-shuanglong">双龙</label><input type="text" id="r-shuanglong" inputmode="numeric" value="20" class="clean-input"></div>
+          <div class="rule-field"><label for="r-baoting">报听加分</label><input type="text" id="r-baoting" inputmode="numeric" value="10" class="clean-input"></div>
+        </div>
+      </details>
+
+      <div class="dialog-foot">
+        <span id="rules-err" class="rules-err" role="alert"></span>
+        <button type="submit" class="primary-btn">应用规则</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="sr-status" class="visually-hidden" role="status" aria-live="polite"></div>
+
+  <script src="/tiles.js" defer></script>
+  <script src="/charts.js" defer></script>
+  <script src="/app.js" defer></script>
+</body>
+</html>
